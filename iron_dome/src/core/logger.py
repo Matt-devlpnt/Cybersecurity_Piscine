@@ -5,50 +5,46 @@
 ##########
 
 import logging
-from pathlib import Path
 from logging.handlers import RotatingFileHandler
 
-####################
-# Global variables #
-####################
+#########
+# Class #
+#########
 
-LOG_DIR = Path("/var/log/irondome")
-LOG_FILE = LOG_DIR / "irondome.log"
+class Logger:
+    def __init__(self, log_file: str):
+        self.log_file = log_file
+        self.logger = logging.getLogger("irondome")
 
-logger = logging.getLogger("irondome")
+    def setup(self):
 
-#############
-# Functions #
-#############
+        if self.logger.handlers:
+            return self.logger
 
-def setup_logger():
+        file_handler = RotatingFileHandler(
+            self.log_file,
+            maxBytes=5_000_000,
+            backupCount=5,
+            encoding="utf-8"
+        )
 
-    if logger.handlers:
-        return logger
+        formatter = logging.Formatter(
+            "%(asctime)s [%(levelname)s] %(name)s: %(message)s"
+        )
 
-    file_handler = RotatingFileHandler(
-        LOG_FILE,
-        maxBytes=5_000_000,
-        backupCount=5,
-        encoding="utf-8"
-    )
+        file_handler.setFormatter(formatter)
 
-    formatter = logging.Formatter(
-        "%(asctime)s [%(levelname)s] %(name)s: %(message)s"
-    )
+        self.logger.setLevel(logging.INFO)
+        self.logger.addHandler(file_handler)
 
-    file_handler.setFormatter(formatter)
-
-    logger.setLevel(logging.INFO)
-    logger.addHandler(file_handler)
-
-    return logger
+        self.logger.info("logger is up")
+        return self.logger
 
 
-def shutdown_logger():
-    logger.info("Shutdown logger")
+    def shutdown(self):
+        self.logger.info("logger is down")
 
-    for handler in logger.handlers[:]:
-        handler.flush()
-        handler.close()
-        logger.removeHandler(handler)
+        for handler in self.logger.handlers[:]:
+            handler.flush()
+            handler.close()
+            self.logger.removeHandler(handler)

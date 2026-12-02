@@ -4,7 +4,7 @@
 # Import #
 ##########
 
-from ..core.event_queue import event_queue
+from ..core.event_queue import analysis_queue
 
 ###########
 # Program #
