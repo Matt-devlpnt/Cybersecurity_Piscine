@@ -52,9 +52,7 @@ class FileMonitorEventHandler(events.FileSystemEventHandler):
         if event.is_directory == False:
             self.event_queue.put_nowait({"timestamp": timestamp(), "event": event})
 
-    def on_closed(self, event: events.FileClosedEvent) -> None:
-        if event.is_directory == False:
-            self.event_queue.put_nowait({"timestamp": timestamp(), "event": event})
+    #def on_closed(self, event: events.FileClosedEvent) -> None:
 
     #def on_closed_no_write(self, event: events.FileClosedNoWriteEvent) -> None:
 

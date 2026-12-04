@@ -17,6 +17,7 @@ help:
 	@echo -e '    ${GREEN}stop${NC}: Stop software'
 	@echo -e '    ${GREEN}clean${NC}: Remove /var/log/irondome folder'
 	@echo -e '    ${GREEN}full_clean${NC}: Stop software and remove /var/log/irondome folder'
+	@echo -e '    ${GREEN}test${NC}: Unit test'
 
 stop:
 	@if [ -e /run/irondome.pid ]; then \
@@ -34,3 +35,6 @@ clean:
 	@sudo rm -rf /var/log/irondome
 
 full_clean: stop clean
+
+test:
+	@sudo $(PYTHON) -m pytest -v

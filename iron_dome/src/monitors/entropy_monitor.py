@@ -53,9 +53,9 @@ class EntropyMonitor(threading.Thread):
         self.join()
         self.logger.info("entropy monitor is down")
 
-    def calculate_entropy(self, event):
+    def calculate_entropy(self, path):
         try:
-            with open(event['event'].src_path, 'rb') as f:
+            with open(path, 'rb') as f:
                 chunk_counter = Counter()
 
                 while True:
@@ -77,36 +77,60 @@ class EntropyMonitor(threading.Thread):
             self.logger.error(e)
             return None
 
-    def register_file(self, event):
-        if event['event'].src_path not in self.file_entropies:
-            entropy = self.calculate_entropy(event)
+    def register_file(self, path):
+        if path not in self.file_entropies:
+            entropy = self.calculate_entropy(path)
             if entropy is not None:
-                self.file_entropies[event['event'].src_path] = entropy
+                self.file_entropies[path] = entropy
 
-    def update_entropy(self, file_path):
-        pass
+    def update_file(self, src_path, dest_path):
+        if src_path in self.file_entropies:
+            self.file_entropies[dest_path] = self.file_entropies.pop(src_path)
+        else:
+            self.register_file(dest_path)
 
-    def remove_file(self, file_path):
-        pass
+    def update_entropy(self, path):
+        if path in self.file_entropies:
+            old_entropy = self.file_entropies[path]
+            new_entropy = self.calculate_entropy(path)
 
-    def compare_entropy(self, old_entropy, new_entropy):
-        pass
+            if new_entropy is None:
+                return
+
+            entropy_variation = new_entropy - old_entropy
+
+            self.file_entropies[path] = new_entropy
+
+            self.analysis_queue.put_nowait({
+                'type': 'entropy_change',
+                'path': path,
+                'old_entropy': old_entropy,
+                'new_entropy': new_entropy,
+                'variation': entropy_variation
+            })
+
+    def remove_file(self, path):
+        if path in self.file_entropies:
+            self.file_entropies.pop(path)
 
     def process_event(self, event):
         if event['event'].event_type == 'created':
             self.logger.error('created')
-            self.register_file(event)
+            self.register_file(event['event'].src_path)
             self.logger.error(self.file_entropies)
         elif event['event'].event_type == 'deleted':
             self.logger.error('deleted')
+            self.remove_file(event['event'].src_path)
+            self.logger.error(self.file_entropies)
         elif event['event'].event_type == 'modified':
             self.logger.error('modified')
-            self.calculate_entropy(event)
+            self.update_entropy(event['event'].src_path)
+            self.logger.error(self.file_entropies)
         elif event['event'].event_type == 'moved':
             self.logger.error('moved')
+            self.update_file(event['event'].src_path, event['event'].dest_path)
+            self.logger.error(self.file_entropies)
         elif event['event'].event_type == 'opened':
             self.logger.error('opened')
-            self.register_file(event)
+            self.register_file(event['event'].src_path)
             self.logger.error(self.file_entropies)
-        elif event['event'].event_type == 'closed':
-            self.logger.error('closed')
